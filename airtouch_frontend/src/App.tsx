@@ -6,6 +6,7 @@ import ComboRangeRow from './ComboRangeRow';
 import TempModeButton from './TempModeButton';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
+import './App.css'
 
 function App() {
   const [data, setData] = useState(['test', 'test2']);
@@ -235,6 +236,10 @@ function App() {
         </Col>
 
       </Row>
+      <div className="git-hash">
+        <div>Branch: {import.meta.env.VITE_COMMIT_BRANCH}</div>
+        <div>Hash: {import.meta.env.VITE_COMMIT_HASH}</div>
+      </div>
     </Container>
   )
 }

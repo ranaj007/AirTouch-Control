@@ -1,0 +1,7 @@
+.git-hash {
+  position: fixed;
+  bottom: 5px;
+  left: 8px;
+  font-size: 0.7rem;
+  color: #999;
+}
