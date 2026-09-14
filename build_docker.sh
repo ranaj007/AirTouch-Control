@@ -1,0 +1,1 @@
+docker build --build-arg VITE_COMMIT_BRANCH="$(git branch --show-current)" --build-arg VITE_COMMIT_HASH="$(git rev-parse --short HEAD)" -t airtouch_control:main .

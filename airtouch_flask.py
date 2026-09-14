@@ -3,6 +3,7 @@ import airtouch_monitor
 import multiprocessing
 import airtouch_cmds
 import asyncio
+import time
 import os
 
 app = Flask(__name__, template_folder="airtouch_frontend/dist", static_folder="airtouch_frontend/dist/assets")
@@ -26,7 +27,8 @@ def set_zones():
     zone_states = zones["zone_states"]
     zone_states = {zone: "ON" if zone_states[zone] else "OFF" for zone in zone_states}
     zone_percents = zones["zone_percents"]
-    result = asyncio.run(airtouch_cmds.set_zones(zone_states, zone_percents))
+    zone_temp_modes = zones["zone_temp_modes"]
+    result = asyncio.run(airtouch_cmds.set_zones(zone_states, zone_percents, zone_temp_modes))
     return result
 
 @app.route("/control_airtouch", methods=["GET"])
@@ -54,7 +56,10 @@ def set_vent():
 
 def start_background_monitor():
     print("Starting Airtouch background monitor...")
-    asyncio.run(airtouch_monitor.main())
+    while True:
+        asyncio.run(airtouch_monitor.main())
+        print("Sleeping for 60 seconds...")
+        time.sleep(60)
 
 if __name__ == "__main__":
     multiprocessing.set_start_method('spawn', True)

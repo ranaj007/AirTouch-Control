@@ -2,8 +2,11 @@ import { useState, useEffect } from 'react'
 import { Container, Button, Row, Col, Form } from 'react-bootstrap'
 import LabelRow from './LabelRow';
 import RangeRow from './RangeRow';
+import ComboRangeRow from './ComboRangeRow';
+import TempModeButton from './TempModeButton';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
+import './App.css'
 
 function App() {
   const [data, setData] = useState(['test', 'test2']);
@@ -14,14 +17,14 @@ function App() {
   const [zoneStates, setZoneStates] = useState<{ [key: string]: boolean }>({});
   const [zonePercentages, setZonePercentages] = useState<{ [key: string]: number }>({});
   const [zoneTemps, setZoneTemps] = useState<{ [key: string]: number }>({});
+  const [zoneTempModes, setZoneTempModes] = useState<{ [key: string]: number }>({ 'Master': 20, 'Bed2': 20, 'Bed3': 20 });
   const [ventTotal, setVentTotal] = useState(0);
   const [buttonText, setButtonText] = useState('Set Vents');
 
   const thumbColor = ventTotal >= 100 ? '#5fc998' : '#61a1fe';
 
-  const getStateColor = (zoneState: boolean) =>{
-    if (zoneState)
-    {
+  const getStateColor = (zoneState: boolean) => {
+    if (zoneState) {
       return 'primary';
     } else {
       return 'secondary';
@@ -39,6 +42,8 @@ function App() {
       setZoneStates(result['zone_states']);
       setZonePercentages(result['zone_percents']);
       setZoneTemps(result['zone_temps']);
+      console.log(result['zone_temp_modes']);
+      setZoneTempModes(result['zone_temp_modes']);
     } catch (error: any) {
       setError(error.message);
     } finally {
@@ -54,7 +59,12 @@ function App() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ 'zone_states': zoneStates, 'zone_percents': zonePercentages }),
+        body: JSON.stringify(
+          {
+            'zone_states': zoneStates,
+            'zone_percents': zonePercentages,
+            'zone_temp_modes': zoneTempModes
+          }),
       });
       if (!response.ok) {
         throw new Error(`Error: ${response.status}`);
@@ -79,6 +89,13 @@ function App() {
     });
   };
 
+  const setZoneTempMode = (zone: string, temp: number) => {
+    setZoneTempModes({
+      ...zoneTempModes,
+      [zone]: temp,
+    });
+  };
+
   const calcVentTotal = () => {
     let total = 0;
     for (const zone in zonePercentages) {
@@ -97,6 +114,10 @@ function App() {
   useEffect(() => {
     calcVentTotal();
   }, [zoneStates, zonePercentages]);
+
+  useEffect(() => {
+    console.log(error);
+  }, [error]);
 
   return (
     <Container className="mx-0">
@@ -139,6 +160,7 @@ function App() {
           labelText='Total'
           value={ventTotal}
         />
+
         <Col className="ps-3">
           <Form.Range
             className='custom-range'
@@ -159,26 +181,39 @@ function App() {
           <Col>
             {data.map((zone: any) => (
               <Row key={zone} className="mb-2 align-items-center">
-                <RangeRow
-                  labelText={zone}
-                  value={zoneStates[zone] ? zonePercentages[zone] : 0}
-                  tempSensor={zoneTemps[zone]}
-                  showButton={true}
-                  variant={getStateColor(zoneStates[zone])}
-                  onClick={() => setZoneState(zone)}
-                  buttonState={zoneStates[zone]}
-                />
-                <Col className="ps-3">
-                  <Form.Range
-                    value={zonePercentages[zone] ?? 0}
-                    onChange={(e) => { setZonePercent(zone, parseInt(e.target.value)) }}
-                    min={0}
-                    max={100}
-                    step={5}
-                    disabled={buttonText === 'waiting' || !zoneStates[zone]}
+                {true &&
+                  <ComboRangeRow
+                    zone={zone}
+                    labelText=
+                    {
+                      Object.keys(zoneTempModes).includes(zone) ?
+                        <TempModeButton zone={zone} zoneTempModes={zoneTempModes} setZoneTempMode={setZoneTempMode} />
+                        : zone
+                    }
+                    zoneStates={zoneStates}
+                    zonePercentages={zonePercentages}
+                    zoneTempModes={zoneTempModes}
+                    zoneTemps={zoneTemps}
+                    buttonText={buttonText}
+                    setZoneState={setZoneState}
+                    setZonePercent={setZonePercent}
+                    setZoneTempMode={setZoneTempMode}
+                    getStateColor={getStateColor}
                   />
-                </Col>
-                <Col xs="1"></Col>
+                }
+
+                {/* {zoneTempModes[zone] >= 16 &&
+                  <TempRangeRow
+                    zone={zone}
+                    zoneStates={zoneStates}
+                    zoneTemps={zoneTemps}
+                    zoneTempModes={zoneTempModes}
+                    buttonText={buttonText}
+                    setZoneState={setZoneState}
+                    setZoneValue={setZoneTempMode}
+                    getStateColor={getStateColor}
+                  />
+                } */}
               </Row>
             ))}
           </Col>
@@ -201,6 +236,10 @@ function App() {
         </Col>
 
       </Row>
+      <div className="git-hash">
+        <div>Branch: {import.meta.env.VITE_COMMIT_BRANCH}</div>
+        <div>Hash: {import.meta.env.VITE_COMMIT_HASH}</div>
+      </div>
     </Container>
   )
 }
