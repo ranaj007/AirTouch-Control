@@ -53,6 +53,14 @@ async def do_temperature_control():
                     print(f"Temp Control: {zone.name} no adjustment needed")
 
 
+async def get_ac_power():
+    airtouch = await airtouch_connect()
+    ac_power_states = {}
+    for aircon in airtouch.air_conditioners:
+        ac_power_states[aircon.ac_id] = aircon.power_state.name
+    return next(iter(ac_power_states.values())) == "ON"
+
+
 async def get_zones():
     airtouch = await airtouch_connect()
     zone_states = {}
