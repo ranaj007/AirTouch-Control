@@ -12,6 +12,11 @@ app = Flask(__name__, template_folder="airtouch_frontend/dist", static_folder="a
 def home():
     return render_template("index.html")
 
+@app.route("/api/get_ac_power", methods=["GET"])
+def get_ac_power():
+    ac_power = asyncio.run(airtouch_cmds.get_ac_power())
+    return jsonify({"ac_power": ac_power}), 200
+
 @app.route("/api/get_zones", methods=["GET"])
 def get_zones():
     zone_percents = {'Zone 1': 11}
