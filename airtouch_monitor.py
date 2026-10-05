@@ -2,7 +2,7 @@ from airtouch_cmds import airtouch_connect, do_temperature_control
 from VictoriaMetrics import upload_data
 import time
 
-def send_data(name: str, sender: str, unix_time_ms: int, value, url: str = "http://192.168.1.100:8428/api/v1/import") -> None:
+def send_data(name: str, sender: str, unix_time_ms: int, value, url: str = "http://victoriametrics:8428/api/v1/import") -> None:
     values = value if isinstance(value, list) else [value]
 
     data = {
