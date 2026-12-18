@@ -110,7 +110,8 @@ async def set_zones(zone_states, zone_percents, zone_temp_modes):
                     temp_control[zone.name] = False
 
 
-            await zone.set_damper_percentage(zone_percents[zone.name])
+            if zone.name in zone_percents:
+                await zone.set_damper_percentage(zone_percents[zone.name])
 
     with open(temp_control_file, "w") as f:
         json.dump(temp_control, f)
