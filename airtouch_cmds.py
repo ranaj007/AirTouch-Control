@@ -53,12 +53,48 @@ async def do_temperature_control():
                     print(f"Temp Control: {zone.name} no adjustment needed")
 
 
+AC_ON_STATES = {api.AcPowerState.ON, api.AcPowerState.ON_AWAY, api.AcPowerState.SLEEP}
+
+
+def _enum_name(value):
+    return value.name if value is not None else None
+
+
 async def get_ac_power():
     airtouch = await airtouch_connect()
     ac_power_states = {}
     for aircon in airtouch.air_conditioners:
         ac_power_states[aircon.ac_id] = aircon.power_state.name
     return next(iter(ac_power_states.values())) == "ON"
+
+
+async def get_ac_status():
+    airtouch = await airtouch_connect()
+    aircon = airtouch.air_conditioners[0]
+    return {
+        "ac_power": aircon.power_state in AC_ON_STATES,
+        "power_state": _enum_name(aircon.power_state),
+        "mode": _enum_name(aircon.active_mode or aircon.selected_mode),
+        "current_temp": aircon.current_temperature,
+        "target_temp": aircon.target_temperature,
+        "min_temp": aircon.min_target_temperature,
+        "max_temp": aircon.max_target_temperature,
+        "error": aircon.error_info is not None,
+    }
+
+
+async def set_ac(power=None, target_temp=None):
+    airtouch = await airtouch_connect()
+    aircon = airtouch.air_conditioners[0]
+
+    if power is not None:
+        control = api.AcPowerControl.TURN_ON if power else api.AcPowerControl.TURN_OFF
+        await aircon.set_power(control)
+
+    if target_temp is not None:
+        await aircon.set_target_temperature(float(target_temp))
+
+    return jsonify({"message": "Set AC"}), 200
 
 
 async def get_zones():

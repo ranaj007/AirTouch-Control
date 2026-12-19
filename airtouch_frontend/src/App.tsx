@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Container, Button, Row, Col, Form } from 'react-bootstrap'
+import { Container, Button, Row, Col, Form, Spinner } from 'react-bootstrap'
 import LabelRow from './LabelRow';
 import RangeRow from './RangeRow';
 import ComboRangeRow from './ComboRangeRow';
@@ -8,12 +8,33 @@ import TempModeButton from './TempModeButton';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './App.css'
 
+interface AcStatus {
+  ac_power: boolean;
+  power_state: string | null;
+  mode: string | null;
+  current_temp: number;
+  target_temp: number;
+  min_temp: number;
+  max_temp: number;
+  error: boolean;
+}
+
+const MODE_ICONS: { [key: string]: string } = {
+  COOL: '❄️',
+  HEAT: '🔥',
+  DRY: '💧',
+  FAN: '🌀',
+  AUTO: '🔁',
+};
+
 function App() {
   const [data, setData] = useState(['test', 'test2']);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [acPower, setAcPower] = useState(false);
   const [acTemp, setAcTemp] = useState(20);
+  const [acStatus, setAcStatus] = useState<AcStatus | null>(null);
+  const [acBusy, setAcBusy] = useState(false);
   const [zoneStates, setZoneStates] = useState<{ [key: string]: boolean }>({});
   const [zonePercentages, setZonePercentages] = useState<{ [key: string]: number }>({});
   const [zoneTemps, setZoneTemps] = useState<{ [key: string]: number }>({});
@@ -29,6 +50,58 @@ function App() {
     } else {
       return 'secondary';
     }
+  };
+
+  const fetchAcStatus = async () => {
+    try {
+      const response = await fetch('api/get_ac_status');
+      if (!response.ok) {
+        throw new Error(`Error: ${response.status}`);
+      }
+      const result: AcStatus = await response.json();
+      setAcStatus(result);
+      setAcPower(result.ac_power);
+      setAcTemp(result.target_temp);
+    } catch (error: any) {
+      setError(error.message);
+    }
+  };
+
+  const setAc = async (body: { ac_power?: boolean; target_temp?: number }) => {
+    setAcBusy(true);
+    try {
+      const response = await fetch('api/set_ac', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) {
+        throw new Error(`Error: ${response.status}`);
+      }
+    } catch (error: any) {
+      setError(error.message);
+    }
+    await fetchAcStatus();
+    setAcBusy(false);
+  };
+
+  const toggleAcPower = () => {
+    const newPower = !acPower;
+    setAcPower(newPower);
+    setAc({ ac_power: newPower });
+  };
+
+  const commitAcTemp = () => {
+    if (acStatus && acTemp !== acStatus.target_temp) {
+      setAc({ target_temp: acTemp });
+    }
+  };
+
+  const refreshAll = () => {
+    fetchData();
+    fetchAcStatus();
   };
 
   const fetchData = async () => {
@@ -108,7 +181,7 @@ function App() {
   }
 
   useEffect(() => {
-    fetchData();
+    refreshAll();
   }, []);
 
   useEffect(() => {
@@ -130,21 +203,37 @@ function App() {
 
       <Row className="mb-2 align-items-center">
         <RangeRow
-          labelText='AC'
+          labelText={
+            <span className="ac-label">
+              AC
+              {acStatus?.mode && (
+                <span title={acStatus.mode} aria-label={`Mode: ${acStatus.mode}`}>
+                  {MODE_ICONS[acStatus.mode] ?? '?'}
+                </span>
+              )}
+              {acStatus?.error && <span title="AC error" aria-label="AC error">⚠️</span>}
+              {acBusy && <Spinner animation="border" size="sm" role="status" aria-label="Updating" />}
+            </span>
+          }
           value={acTemp}
           unit="°C"
           showButton={true}
+          tempSensor={acStatus?.current_temp}
           variant={acPower ? 'primary' : 'secondary'}
-          onClick={() => setAcPower(!acPower)}
+          onClick={toggleAcPower}
           buttonState={acPower}
+          disabled={acBusy || !acStatus}
         />
         <Col className="ps-3">
           <Form.Range
             value={acTemp}
-            min={16}
-            max={32}
+            min={acStatus?.min_temp ?? 16}
+            max={acStatus?.max_temp ?? 32}
             onChange={(e) => setAcTemp(parseInt(e.target.value))}
-            disabled={!acPower}
+            onMouseUp={commitAcTemp}
+            onTouchEnd={commitAcTemp}
+            onKeyUp={commitAcTemp}
+            disabled={!acPower || acBusy}
           />
         </Col>
         <Col xs="1"></Col>
@@ -230,7 +319,7 @@ function App() {
           </Button>
         </Col>
         <Col xs="auto">
-          <Button variant='success' onClick={fetchData}>
+          <Button variant='success' onClick={refreshAll}>
             ↻
           </Button>
         </Col>

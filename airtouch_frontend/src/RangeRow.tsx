@@ -9,10 +9,11 @@ interface RangeRowProps {
     variant?: string;
     onClick?: any;
     buttonState?: boolean;
+    disabled?: boolean;
 }
 
 
-function RangeRow({ labelText, value, unit = '%', tempSensor = 0, showButton = false, variant, onClick, buttonState }: RangeRowProps) {
+function RangeRow({ labelText, value, unit = '%', tempSensor = 0, showButton = false, variant, onClick, buttonState, disabled = false }: RangeRowProps) {
     return (
         <>
             <Col xs="1" className="d-flex justify-content-center">
@@ -20,6 +21,7 @@ function RangeRow({ labelText, value, unit = '%', tempSensor = 0, showButton = f
                     <Button size='sm'
                         variant={variant}
                         onClick={onClick}
+                        disabled={disabled}
                     >
                         {buttonState ? '⦿' : '⦾'}
                     </Button>
