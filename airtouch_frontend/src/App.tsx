@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Container, Button, Row, Col, Form, Spinner } from 'react-bootstrap'
+import { Snow, Fire, Droplet, Fan, ArrowRepeat, QuestionCircle, ExclamationTriangleFill, Icon } from 'react-bootstrap-icons';
 import LabelRow from './LabelRow';
 import RangeRow from './RangeRow';
 import ComboRangeRow from './ComboRangeRow';
@@ -19,13 +20,18 @@ interface AcStatus {
   error: boolean;
 }
 
-const MODE_ICONS: { [key: string]: string } = {
-  COOL: '❄️',
-  HEAT: '🔥',
-  DRY: '💧',
-  FAN: '🌀',
-  AUTO: '🔁',
+const MODE_ICONS: { [key: string]: { icon: Icon; color: string } } = {
+  COOL: { icon: Snow, color: '#3d8bfd' },
+  HEAT: { icon: Fire, color: '#fd7e14' },
+  DRY: { icon: Droplet, color: '#20c997' },
+  FAN: { icon: Fan, color: '#6c757d' },
+  AUTO: { icon: ArrowRepeat, color: '#6f42c1' },
 };
+
+function ModeIcon({ mode }: { mode: string }) {
+  const { icon: ModeGlyph, color } = MODE_ICONS[mode] ?? { icon: QuestionCircle, color: '#6c757d' };
+  return <ModeGlyph color={color} title={`Mode: ${mode.toLowerCase()}`} />;
+}
 
 function App() {
   const [data, setData] = useState(['test', 'test2']);
@@ -206,12 +212,8 @@ function App() {
           labelText={
             <span className="ac-label">
               AC
-              {acStatus?.mode && (
-                <span title={acStatus.mode} aria-label={`Mode: ${acStatus.mode}`}>
-                  {MODE_ICONS[acStatus.mode] ?? '?'}
-                </span>
-              )}
-              {acStatus?.error && <span title="AC error" aria-label="AC error">⚠️</span>}
+              {acStatus?.mode && <ModeIcon mode={acStatus.mode} />}
+              {acStatus?.error && <ExclamationTriangleFill className="text-danger" title="AC error" />}
               {acBusy && <Spinner animation="border" size="sm" role="status" aria-label="Updating" />}
             </span>
           }
