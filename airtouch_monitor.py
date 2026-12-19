@@ -22,7 +22,7 @@ async def main() -> None:
     try:
         await do_temperature_control()
         
-        airtouch = await airtouch_connect()
+        airtouch = await airtouch_connect(timeout=None)
 
         unix_time_ms = int(time.time() * 1000)
 

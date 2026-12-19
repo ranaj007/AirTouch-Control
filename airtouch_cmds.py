@@ -4,18 +4,33 @@ from flask import jsonify
 import json
 import os
 
-async def airtouch_connect() -> AirTouch:
-    connected = False
-    while not connected:
+# API requests give up after this many seconds so callers (the web UI, the iOS
+# widget, which has a 10 s limit) get an error instead of hanging.
+API_CONNECT_TIMEOUT = 8
+
+
+async def _connect_with_retry() -> AirTouch:
+    while True:
         airtouch = connect(AirTouchModel.AIRTOUCH_4, "192.168.1.104", 9004)
         if await airtouch.init():
-            connected = True
             print("Connected to AirTouch")
-            break
+            return airtouch
         print("Failed to connect to AirTouch")
         print("Retrying connection in 5 seconds...")
         await asyncio.sleep(5)
-    return airtouch
+
+
+async def airtouch_connect(timeout: float | None = API_CONNECT_TIMEOUT) -> AirTouch:
+    """Connect to the AirTouch, retrying until connected.
+
+    Raises TimeoutError after `timeout` seconds. Pass None to retry forever
+    (used by the background monitor).
+    """
+    try:
+        return await asyncio.wait_for(_connect_with_retry(), timeout)
+    except TimeoutError:
+        print(f"Gave up connecting to AirTouch after {timeout} seconds")
+        raise
 
 
 def load_json_file(file_path):
@@ -26,7 +41,7 @@ def load_json_file(file_path):
 
 
 async def do_temperature_control():
-    airtouch = await airtouch_connect()
+    airtouch = await airtouch_connect(timeout=None)
     
     temp_control = load_json_file("temp_control.json")
 

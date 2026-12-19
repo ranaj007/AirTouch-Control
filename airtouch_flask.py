@@ -8,6 +8,10 @@ import os
 
 app = Flask(__name__, template_folder="airtouch_frontend/dist", static_folder="airtouch_frontend/dist/assets")
 
+@app.errorhandler(TimeoutError)
+def airtouch_timeout(error):
+    return jsonify({"error": "Could not connect to AirTouch"}), 503
+
 @app.route("/")
 def home():
     return render_template("index.html")
