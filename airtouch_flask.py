@@ -8,6 +8,10 @@ import os
 
 app = Flask(__name__, template_folder="airtouch_frontend/dist", static_folder="airtouch_frontend/dist/assets")
 
+@app.errorhandler(TimeoutError)
+def airtouch_timeout(error):
+    return jsonify({"error": "Could not connect to AirTouch"}), 503
+
 @app.route("/")
 def home():
     return render_template("index.html")
@@ -16,6 +20,22 @@ def home():
 def get_ac_power():
     ac_power = asyncio.run(airtouch_cmds.get_ac_power())
     return jsonify({"ac_power": ac_power}), 200
+
+@app.route("/api/get_ac_status", methods=["GET"])
+def get_ac_status():
+    ac_status = asyncio.run(airtouch_cmds.get_ac_status())
+    return jsonify(ac_status), 200
+
+@app.route("/api/set_ac", methods=["POST"])
+def set_ac():
+    body = request.json or {}
+    power = body.get("ac_power")
+    target_temp = body.get("target_temp")
+    if power is not None and not isinstance(power, bool):
+        return jsonify({"error": "ac_power must be a boolean"}), 400
+    if target_temp is not None and not isinstance(target_temp, (int, float)):
+        return jsonify({"error": "target_temp must be a number"}), 400
+    return asyncio.run(airtouch_cmds.set_ac(power, target_temp))
 
 @app.route("/api/get_zones", methods=["GET"])
 def get_zones():

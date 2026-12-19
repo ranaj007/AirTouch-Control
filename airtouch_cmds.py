@@ -4,18 +4,33 @@ from flask import jsonify
 import json
 import os
 
-async def airtouch_connect() -> AirTouch:
-    connected = False
-    while not connected:
+# API requests give up after this many seconds so callers (the web UI, the iOS
+# widget, which has a 10 s limit) get an error instead of hanging.
+API_CONNECT_TIMEOUT = 8
+
+
+async def _connect_with_retry() -> AirTouch:
+    while True:
         airtouch = connect(AirTouchModel.AIRTOUCH_4, "192.168.1.104", 9004)
         if await airtouch.init():
-            connected = True
             print("Connected to AirTouch")
-            break
+            return airtouch
         print("Failed to connect to AirTouch")
         print("Retrying connection in 5 seconds...")
         await asyncio.sleep(5)
-    return airtouch
+
+
+async def airtouch_connect(timeout: float | None = API_CONNECT_TIMEOUT) -> AirTouch:
+    """Connect to the AirTouch, retrying until connected.
+
+    Raises TimeoutError after `timeout` seconds. Pass None to retry forever
+    (used by the background monitor).
+    """
+    try:
+        return await asyncio.wait_for(_connect_with_retry(), timeout)
+    except TimeoutError:
+        print(f"Gave up connecting to AirTouch after {timeout} seconds")
+        raise
 
 
 def load_json_file(file_path):
@@ -26,7 +41,7 @@ def load_json_file(file_path):
 
 
 async def do_temperature_control():
-    airtouch = await airtouch_connect()
+    airtouch = await airtouch_connect(timeout=None)
     
     temp_control = load_json_file("temp_control.json")
 
@@ -53,12 +68,48 @@ async def do_temperature_control():
                     print(f"Temp Control: {zone.name} no adjustment needed")
 
 
+AC_ON_STATES = {api.AcPowerState.ON, api.AcPowerState.ON_AWAY, api.AcPowerState.SLEEP}
+
+
+def _enum_name(value):
+    return value.name if value is not None else None
+
+
 async def get_ac_power():
     airtouch = await airtouch_connect()
     ac_power_states = {}
     for aircon in airtouch.air_conditioners:
         ac_power_states[aircon.ac_id] = aircon.power_state.name
     return next(iter(ac_power_states.values())) == "ON"
+
+
+async def get_ac_status():
+    airtouch = await airtouch_connect()
+    aircon = airtouch.air_conditioners[0]
+    return {
+        "ac_power": aircon.power_state in AC_ON_STATES,
+        "power_state": _enum_name(aircon.power_state),
+        "mode": _enum_name(aircon.active_mode or aircon.selected_mode),
+        "current_temp": aircon.current_temperature,
+        "target_temp": aircon.target_temperature,
+        "min_temp": aircon.min_target_temperature,
+        "max_temp": aircon.max_target_temperature,
+        "error": aircon.error_info is not None,
+    }
+
+
+async def set_ac(power=None, target_temp=None):
+    airtouch = await airtouch_connect()
+    aircon = airtouch.air_conditioners[0]
+
+    if power is not None:
+        control = api.AcPowerControl.TURN_ON if power else api.AcPowerControl.TURN_OFF
+        await aircon.set_power(control)
+
+    if target_temp is not None:
+        await aircon.set_target_temperature(float(target_temp))
+
+    return jsonify({"message": "Set AC"}), 200
 
 
 async def get_zones():

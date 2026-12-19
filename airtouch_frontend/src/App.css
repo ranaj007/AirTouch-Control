@@ -5,3 +5,8 @@
   font-size: 0.7rem;
   color: #999;
 }
+.ac-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
