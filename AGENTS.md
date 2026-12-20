@@ -16,8 +16,11 @@ Every change, whichever agent or model makes it, follows this flow:
    - **Ship** (`scripts/ship.sh`) is run by the user clicking the Ship button
      once they approve. It merges the branch into `main` with `--no-ff`, pushes,
      redeploys from `main`, and deletes the branch locally and on GitHub.
-4. If the user explicitly asks you to ship or deploy, run the matching script
-   rather than doing the steps by hand.
+4. **Approval phrases.** When the user says "ship it", "approved", "merge it",
+   "LGTM" or anything else that approves the current change, run
+   `./scripts/ship.sh` on the change branch (the same command as the Ship
+   button) and report its output. Do not merge, push or delete branches by hand.
+   If they ask you to deploy, run `./scripts/deploy.sh --force`.
 
 ## Project layout
 
