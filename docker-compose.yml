@@ -1,3 +1,4 @@
+name: airtouch-control
 services:
   airtouch_control:
     image: airtouch_control:main
