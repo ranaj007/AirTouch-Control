@@ -41,6 +41,6 @@ Every change, whichever agent or model makes it, follows this flow:
 
 - `airtouch_flask.py`: Flask API and static frontend server (port 5000)
 - `airtouch_cmds.py`, `airtouch_monitor.py`: AirTouch protocol commands and monitoring
-- `airtouch_frontend/`: Vite/Turbo frontend, built into the Docker image
+- `airtouch_frontend/`: Vite frontend, built into the Docker image
 - `build_docker.sh`: builds `airtouch_control:main`; `docker-compose.yml` runs it
 - `run_dev.sh`: local dev servers (Flask on 5001 + Vite)
