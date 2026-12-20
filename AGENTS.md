@@ -16,7 +16,7 @@ Every change, whichever agent or model makes it, follows this flow:
    - **Ship** (`scripts/ship.sh`) is run by the user clicking the Ship button
      once they approve. It merges the branch into `main` with `--no-ff`, pushes,
      redeploys from `main`, and deletes the branch locally and on GitHub.
-4. **Approval phrases.** When the user says "ship it", "approved", "merge it",
+4. **Approval phrases.** When the user says "ship", "approved", "merge it",
    "LGTM" or anything else that approves the current change, run
    `./scripts/ship.sh` on the change branch (the same command as the Ship
    button) and report its output. Do not merge, push or delete branches by hand.
@@ -41,6 +41,6 @@ Every change, whichever agent or model makes it, follows this flow:
 
 - `airtouch_flask.py`: Flask API and static frontend server (port 5000)
 - `airtouch_cmds.py`, `airtouch_monitor.py`: AirTouch protocol commands and monitoring
-- `airtouch_frontend/`: Vite/Turbo frontend, built into the Docker image
+- `airtouch_frontend/`: Vite frontend, built into the Docker image
 - `build_docker.sh`: builds `airtouch_control:main`; `docker-compose.yml` runs it
 - `run_dev.sh`: local dev servers (Flask on 5001 + Vite)
