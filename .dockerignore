@@ -1,6 +1,17 @@
+# Keep the build context to what the Dockerfile copies. In particular the host's
+# node_modules must not reach the Alpine image: the builder runs its own npm ci.
+.git
 .venv
 .vscode
+.claude
+__pycache__
+*.pyc
+scripts
+*.md
 .gitignore
 .dockerignore
-
 Dockerfile
+docker-compose.yml
+airtouch_frontend/node_modules
+airtouch_frontend/dist
+airtouch_frontend/.turbo

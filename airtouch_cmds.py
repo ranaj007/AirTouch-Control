@@ -34,6 +34,11 @@ async def airtouch_connect(timeout: float | None = API_CONNECT_TIMEOUT) -> AirTo
         raise
 
 
+# Zone temperature-control settings. In Docker, AIRTOUCH_DATA_DIR points at a
+# volume so the settings survive container rebuilds.
+TEMP_CONTROL_FILE = os.path.join(os.environ.get("AIRTOUCH_DATA_DIR", "."), "temp_control.json")
+
+
 def load_json_file(file_path):
     if os.path.exists(file_path):
         with open(file_path, "r") as f:
@@ -44,7 +49,7 @@ def load_json_file(file_path):
 async def do_temperature_control():
     airtouch = await airtouch_connect(timeout=None)
     
-    temp_control = load_json_file("temp_control.json")
+    temp_control = load_json_file(TEMP_CONTROL_FILE)
 
     for aircon in airtouch.air_conditioners:
         for zone in aircon.zones:
@@ -141,7 +146,7 @@ async def get_zones():
     zone_temps = {}
     zone_temp_modes = {}
 
-    temp_control = load_json_file("temp_control.json")
+    temp_control = load_json_file(TEMP_CONTROL_FILE)
 
     for aircon in airtouch.air_conditioners:
         for zone in aircon.zones:
@@ -166,8 +171,7 @@ async def get_zones():
 async def set_zones(zone_states, zone_percents, zone_temp_modes):
     airtouch = await airtouch_connect()
 
-    temp_control_file = "temp_control.json"
-    temp_control = load_json_file(temp_control_file)
+    temp_control = load_json_file(TEMP_CONTROL_FILE)
 
     for aircon in airtouch.air_conditioners:
 
@@ -186,7 +190,7 @@ async def set_zones(zone_states, zone_percents, zone_temp_modes):
             if zone.name in zone_percents:
                 await zone.set_damper_percentage(zone_percents[zone.name])
 
-    with open(temp_control_file, "w") as f:
+    with open(TEMP_CONTROL_FILE, "w") as f:
         json.dump(temp_control, f)
 
     return jsonify({"message": "Set zones"}), 200
