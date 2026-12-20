@@ -3,6 +3,7 @@ import airtouch_monitor
 import multiprocessing
 import airtouch_cmds
 import asyncio
+import datetime
 import time
 import os
 
@@ -36,6 +37,25 @@ def set_ac():
     if target_temp is not None and not isinstance(target_temp, (int, float)):
         return jsonify({"error": "target_temp must be a number"}), 400
     return asyncio.run(airtouch_cmds.set_ac(power, target_temp))
+
+@app.route("/api/get_off_timer", methods=["GET"])
+def get_off_timer():
+    off_time = asyncio.run(airtouch_cmds.get_off_timer())
+    return jsonify({"off_timer": off_time}), 200
+
+@app.route("/api/set_off_timer", methods=["POST"])
+def set_off_timer():
+    body = request.json or {}
+    if "off_timer" not in body:
+        return jsonify({"error": "off_timer is required (\"HH:MM\" or null to clear)"}), 400
+    off_timer = body["off_timer"]
+    off_time = None
+    if off_timer is not None:
+        try:
+            off_time = datetime.datetime.strptime(off_timer, "%H:%M").time()
+        except (TypeError, ValueError):
+            return jsonify({"error": "off_timer must be \"HH:MM\" (24-hour) or null"}), 400
+    return asyncio.run(airtouch_cmds.set_off_timer(off_time))
 
 @app.route("/api/get_zones", methods=["GET"])
 def get_zones():

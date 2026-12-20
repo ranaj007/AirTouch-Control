@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 from pyairtouch import AirTouchModel, connect, AirTouch, api
 from flask import jsonify
 import json
@@ -110,6 +111,27 @@ async def set_ac(power=None, target_temp=None):
         await aircon.set_target_temperature(float(target_temp))
 
     return jsonify({"message": "Set AC"}), 200
+
+
+async def get_off_timer():
+    """Return the AC's one-time off timer as "HH:MM", or None if not set."""
+    airtouch = await airtouch_connect()
+    aircon = airtouch.air_conditioners[0]
+    off_time = aircon.next_quick_timer(api.AcTimerType.OFF_TIMER)
+    return off_time.strftime("%H:%M") if off_time is not None else None
+
+
+async def set_off_timer(off_time: datetime.time | None):
+    """Set the AC's one-time off timer, or clear it when off_time is None."""
+    airtouch = await airtouch_connect()
+    aircon = airtouch.air_conditioners[0]
+
+    if off_time is None:
+        await aircon.clear_quick_timer(api.AcTimerType.OFF_TIMER)
+        return jsonify({"message": "Cleared AC off timer"}), 200
+
+    await aircon.set_quick_timer(api.AcTimerType.OFF_TIMER, off_time)
+    return jsonify({"message": f"Set AC off timer to {off_time.strftime('%H:%M')}"}), 200
 
 
 async def get_zones():
