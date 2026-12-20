@@ -21,6 +21,21 @@ Every change, whichever agent or model makes it, follows this flow:
    `./scripts/ship.sh` on the change branch (the same command as the Ship
    button) and report its output. Do not merge, push or delete branches by hand.
    If they ask you to deploy, run `./scripts/deploy.sh --force`.
+5. **Post progress updates when you run deploy or ship yourself.** A build takes
+   a minute or more, so never run it silently in the foreground:
+   - Start it in the background with plain build output and an exit marker:
+     ```bash
+     LOG=$(mktemp /tmp/airtouch-build.XXXXXX.log)
+     nohup bash -c 'BUILDKIT_PROGRESS=plain ./scripts/ship.sh; echo "EXIT $?"' > "$LOG" 2>&1 &
+     ```
+     (use `./scripts/deploy.sh --force` in place of `ship.sh` for a deploy).
+   - About every 15 seconds run `./scripts/build_progress.sh "$LOG"`. It prints
+     one line: phase, a progress bar of build steps done, and the current step.
+     Send that line to the user as a mid-turn message whenever it changes (in
+     T3 Code use the `send_to_user` tool, since text written before a tool call
+     may only appear as a one-line summary).
+   - Stop when the line says `finished, exit N`. On exit 0, report the final
+     `Ship:`/`Deploy:` lines; otherwise show the error lines from `$LOG`.
 
 ## Project layout
 
