@@ -5,3 +5,17 @@ services:
     restart: always
     ports:
       - "5000:5000"
+    volumes:
+      # Persists temp_control.json across rebuilds (AIRTOUCH_DATA_DIR=/data).
+      - airtouch_data:/data
+    networks:
+      - default
+      # Shared with the victoriametrics container so the monitor can post metrics.
+      - grafana_vm_net
+
+volumes:
+  airtouch_data:
+
+networks:
+  grafana_vm_net:
+    external: true
